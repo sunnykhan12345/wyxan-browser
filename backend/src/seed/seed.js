@@ -204,11 +204,12 @@ async function seed() {
     }
 
     for (const site of siteSeeds) {
+      const { _id, ...siteFields } = site;
       await Site.updateOne(
-        { _id: site._id },
+        { address: site.address },
         {
-          $set: site,
-          $setOnInsert: { createdAt: BASE, updatedAt: BASE },
+          $set: siteFields,
+          $setOnInsert: { _id, createdAt: BASE, updatedAt: BASE },
         },
         { upsert: true, timestamps: false },
       );
