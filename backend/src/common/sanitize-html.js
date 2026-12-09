@@ -61,7 +61,11 @@ export function sanitizeSiteHtml(html) {
 }
 
 export function stripHtmlToText(html) {
-  return sanitizeHtml(html, {
+  const spacedHtml = html
+    .replace(/<\/[^>]+>/g, ' ')
+    .replace(/<br\s*\/?>/gi, ' ');
+
+  return sanitizeHtml(spacedHtml, {
     allowedTags: [],
     allowedAttributes: {},
     nonTextTags: ['script', 'style', 'textarea', 'option', 'noscript'],
