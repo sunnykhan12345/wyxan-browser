@@ -5,8 +5,22 @@ const router = Router();
 const SNIPPET_LENGTH = 180;
 
 function createSnippet(text, query) {
-  const matchIndex = text.toLowerCase().indexOf(query.toLowerCase());
-  const start = Math.max(0, matchIndex - Math.floor(SNIPPET_LENGTH / 3));
+  const lowerText = text.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  let matchIndex = lowerText.indexOf(lowerQuery);
+
+  if (matchIndex === -1) {
+    const tokens = lowerQuery.split(/\s+/).filter(Boolean);
+    for (const token of tokens) {
+      const idx = lowerText.indexOf(token);
+      if (idx !== -1 && (matchIndex === -1 || idx < matchIndex)) {
+        matchIndex = idx;
+      }
+    }
+  }
+
+  const anchor = matchIndex === -1 ? 0 : matchIndex;
+  const start = Math.max(0, anchor - Math.floor(SNIPPET_LENGTH / 3));
   const end = Math.min(text.length, start + SNIPPET_LENGTH);
   const snippet = text.slice(start, end);
 

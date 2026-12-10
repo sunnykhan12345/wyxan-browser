@@ -1,17 +1,52 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 
 export default function Toolbar({
   users,
   selectedUser,
   isLoadingUsers,
+  addressInput,
+  canGoBack,
+  canGoForward,
+  isHomeActive,
+  onAddressInputChange,
+  onNavigateAddress,
+  onBack,
+  onForward,
+  onHome,
   onUserChange,
   onPublish,
   onToggleHistory,
 }) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isUserMenuOpen) {
+      return undefined;
+    }
+
+    function handlePointerDown(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setIsUserMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsUserMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isUserMenuOpen]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E7E9ED] bg-white px-3 py-3 md:px-6">
@@ -28,25 +63,52 @@ export default function Toolbar({
           <button
             type="button"
             aria-label="Back"
-            disabled
-            className="inline-flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-md text-[#5C5F60] opacity-50"
+            disabled={!canGoBack}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
+              canGoBack
+                ? 'text-[#191C1E] hover:bg-[#F2F4F7]'
+                : 'cursor-not-allowed text-[#5C5F60] opacity-40'
+            }`}
+            onClick={onBack}
           >
             <Icon name="arrowLeft" />
           </button>
           <button
             type="button"
             aria-label="Forward"
-            disabled
-            className="inline-flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-md text-[#5C5F60] opacity-50"
+            disabled={!canGoForward}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
+              canGoForward
+                ? 'text-[#191C1E] hover:bg-[#F2F4F7]'
+                : 'cursor-not-allowed text-[#5C5F60] opacity-40'
+            }`}
+            onClick={onForward}
           >
             <Icon name="arrowRight" />
+          </button>
+          <button
+            type="button"
+            aria-label="Small Web Home"
+            title="Home"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
+              isHomeActive
+                ? 'bg-[#EFF6FF] text-[#2563EB]'
+                : 'text-[#475467] hover:bg-[#F2F4F7]'
+            }`}
+            onClick={onHome}
+          >
+            <Icon name="home" />
           </button>
         </div>
 
         <form
           role="search"
+          aria-label="Browser address bar form"
           className="order-3 flex min-w-[240px] flex-1 items-center gap-2 sm:order-none sm:max-w-2xl"
-          onSubmit={(event) => event.preventDefault()}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onNavigateAddress(addressInput);
+          }}
         >
           <label className="relative flex min-w-0 flex-1 items-center">
             <span className="pointer-events-none absolute left-3 text-[#5C5F60]">
@@ -56,6 +118,8 @@ export default function Toolbar({
               type="text"
               aria-label="Browser address bar"
               placeholder="Enter an address... e.g. tidepool.zz"
+              value={addressInput}
+              onChange={(event) => onAddressInputChange(event.target.value)}
               className="w-full rounded-lg border border-[#E7E9ED] bg-[#F7F8FA] py-2 pl-9 pr-3 font-mono text-xs text-[#191C1E] shadow-sm outline-none transition placeholder:font-sans placeholder:text-sm placeholder:text-[#8A8D90] focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
             />
           </label>
@@ -68,7 +132,7 @@ export default function Toolbar({
         </form>
 
         <div className="relative order-2 flex shrink-0 items-center gap-2 sm:order-none">
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <button
               type="button"
               aria-haspopup="listbox"

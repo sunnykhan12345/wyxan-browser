@@ -1,6 +1,10 @@
 import 'dotenv/config';
 
 import mongoose from 'mongoose';
+import {
+  sanitizeSiteHtml,
+  stripHtmlToText,
+} from '../common/sanitize-html.js';
 import Site from '../sites/site.model.js';
 import User from '../users/user.model.js';
 import Visit from '../visits/visit.model.js';
@@ -132,16 +136,20 @@ const siteSeeds = [
       ['missing-observatory.zz', 'Search for the missing observatory'],
     ],
   },
-].map((site) => ({
-  _id: fixedId(site.id),
-  address: site.address,
-  title: site.title,
-  html: `<main><h1>${site.title}</h1><p>${site.text}</p><ul>${site.links
+].map((site) => {
+  const rawHtml = `<main><h1>${site.title}</h1><p>${site.text}</p><ul>${site.links
     .map(([address, label]) => `<li><a href="${address}">${label}</a></li>`)
-    .join('')}</ul></main>`,
-  author: site.author,
-  strippedText: `${site.text} ${site.links.map(([, label]) => label).join(' ')}`,
-}));
+    .join('')}</ul></main>`;
+  const html = sanitizeSiteHtml(rawHtml);
+  return {
+    _id: fixedId(site.id),
+    address: site.address,
+    title: site.title,
+    html,
+    author: site.author,
+    strippedText: stripHtmlToText(html),
+  };
+});
 
 const visitEvents = [
   ['Avery Moss', 'tidepool.zz', 0, 'typed'],

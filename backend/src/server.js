@@ -2,6 +2,9 @@ import "dotenv/config";
 
 import mongoose from "mongoose";
 import app from "./app.js";
+import Site from "./sites/site.model.js";
+import User from "./users/user.model.js";
+import Visit from "./visits/visit.model.js";
 
 const port = process.env.PORT || 3001;
 const mongoUri = process.env.MONGO_URI;
@@ -12,6 +15,7 @@ async function startServer() {
   }
 
   await mongoose.connect(mongoUri);
+  await Promise.all([User.init(), Site.init(), Visit.init()]);
   app.listen(port, () => {
     console.log(`API listening on port ${port}`);
   });

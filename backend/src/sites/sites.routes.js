@@ -45,12 +45,22 @@ router.post('/', async (request, response, next) => {
 
   try {
     const safeHtml = sanitizeSiteHtml(html);
+    if (!safeHtml.trim()) {
+      return response
+        .status(400)
+        .json({ error: 'HTML must contain safe readable content.' });
+    }
+    const bodyText = stripHtmlToText(safeHtml);
+    const strippedText = bodyText.toLowerCase().includes(title.toLowerCase())
+      ? bodyText
+      : `${title} ${bodyText}`.trim();
+
     const site = await Site.create({
       address,
       title,
       author,
       html: safeHtml,
-      strippedText: stripHtmlToText(safeHtml),
+      strippedText,
     });
     return response.status(201).json(site);
   } catch (error) {
