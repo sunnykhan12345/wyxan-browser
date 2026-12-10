@@ -146,8 +146,23 @@ export default function Home() {
   const selectedUserRef = useRef(selectedUser);
   const pendingUrlNavRef = useRef(null);
   const mainRef = useRef(null);
+  // A site page scrolls inside its sandboxed frame, which we cannot read
+  // directly; the frame reports its position here (see PageFrame).
+  const frameScrollRef = useRef(0);
 
-  const readScrollTop = useCallback(() => mainRef.current?.scrollTop ?? 0, []);
+  // Scroll position of whatever is on screen now, saved onto the stack entry
+  // before we leave it so Back/Forward can put the reader where they were.
+  const readScrollTop = useCallback(() => {
+    const { stack, cursor } = navStateRef.current;
+    if (stack[cursor]?.kind === 'site') {
+      return frameScrollRef.current;
+    }
+    return mainRef.current?.scrollTop ?? 0;
+  }, []);
+
+  const handleFrameScroll = useCallback((y) => {
+    frameScrollRef.current = y;
+  }, []);
 
   const restoreScrollTop = useCallback((scrollY) => {
     if (typeof window === 'undefined') {
@@ -205,6 +220,7 @@ export default function Home() {
       const nextStack = [...updatedStack, entry];
       const nextState = { stack: nextStack, cursor: nextStack.length - 1 };
 
+      frameScrollRef.current = entry.scrollY ?? 0;
       navStateRef.current = nextState;
       setNavState(nextState);
       setAddressInput(entry.addressInput ?? '');
@@ -396,6 +412,7 @@ export default function Home() {
       const target = updatedStack[nextCursor];
       const nextState = { stack: updatedStack, cursor: nextCursor };
 
+      frameScrollRef.current = target.scrollY ?? 0;
       navStateRef.current = nextState;
       setNavState(nextState);
       setAddressInput(target.addressInput ?? '');
@@ -453,6 +470,7 @@ export default function Home() {
       const restoredEntry = restoredNav.stack[restoredNav.cursor];
 
       selectedUserRef.current = user;
+      frameScrollRef.current = restoredEntry?.scrollY ?? 0;
       navStateRef.current = restoredNav;
       setSelectedUser(user);
       setNavState(restoredNav);
@@ -620,7 +638,14 @@ export default function Home() {
               </p>
             </div>
           ) : activeEntry.kind === 'site' ? (
-            <PageFrame site={activeEntry.site} onGoHome={goHome} />
+            <PageFrame
+              key={activeEntry.id}
+              site={activeEntry.site}
+              initialScrollY={activeEntry.scrollY ?? 0}
+              onScrollChange={handleFrameScroll}
+              onNavigate={(addr) => navigateToAddress(addr, 'link')}
+              onGoHome={goHome}
+            />
           ) : activeEntry.kind === 'nowhere' ? (
             <NowhereView
               address={activeEntry.address}

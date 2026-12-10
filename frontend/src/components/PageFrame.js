@@ -1,4 +1,19 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { isValidAddress, normalizeAddress } from '../lib/api';
+import { FRAME_SCRIPT, FRAME_SCRIPT_HASH } from '../lib/frame-script';
 import Icon from './Icon';
+
+// Containment, layer 2 (layer 1 is the server sanitizer in
+// backend/src/common/sanitize-html.js):
+//  - sandbox="allow-scripts" and nothing else: no allow-same-origin (opaque
+//    origin, cannot touch this app, its storage or the API), no top
+//    navigation, no popups, no forms.
+//  - CSP inside the frame: only FRAME_SCRIPT may run (by hash), nothing may
+//    load from anywhere (default-src 'none'), forms and <base> are dead.
+const FRAME_SANDBOX = 'allow-scripts';
+const FRAME_CSP = `default-src 'none'; script-src '${FRAME_SCRIPT_HASH}'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'`;
 
 function escapeHtmlText(value) {
   return String(value ?? '')
@@ -16,7 +31,7 @@ function buildSandboxedDocument(site) {
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${safeTitle}</title>
     <style>
@@ -69,11 +84,62 @@ function buildSandboxedDocument(site) {
       hr { border: 0; border-top: 1px solid #E7E9ED; margin: 1.5rem 0; }
     </style>
   </head>
-  <body>${bodyHtml}</body>
+  <body>${bodyHtml}<script>${FRAME_SCRIPT}</script></body>
 </html>`;
 }
 
-export default function PageFrame({ site, onGoHome }) {
+export default function PageFrame({
+  site,
+  initialScrollY = 0,
+  onScrollChange,
+  onNavigate,
+  onGoHome,
+}) {
+  const frameRef = useRef(null);
+  const latest = useRef({ initialScrollY, onScrollChange, onNavigate });
+
+  useEffect(() => {
+    latest.current = { initialScrollY, onScrollChange, onNavigate };
+  });
+
+  useEffect(() => {
+    function handleMessage(event) {
+      const frame = frameRef.current;
+      // Only this page's own frame may talk to us.
+      if (!frame || event.source !== frame.contentWindow) {
+        return;
+      }
+      const data = event.data;
+      if (!data || typeof data !== 'object') {
+        return;
+      }
+
+      const { initialScrollY: restoreY, onScrollChange: onScroll, onNavigate: go } =
+        latest.current;
+
+      if (data.type === 'wyxan:ready') {
+        onScroll?.(restoreY);
+        if (restoreY > 0) {
+          frame.contentWindow.postMessage({ type: 'wyxan:restore', y: restoreY }, '*');
+        }
+      } else if (data.type === 'wyxan:scroll') {
+        const y = Number(data.y);
+        if (Number.isFinite(y) && y >= 0) {
+          onScroll?.(y);
+        }
+      } else if (data.type === 'wyxan:navigate') {
+        // Treat the address as untrusted input, same as the address bar.
+        const address = normalizeAddress(data.address);
+        if (isValidAddress(address)) {
+          go?.(address);
+        }
+      }
+    }
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
   if (!site) {
     return null;
   }
@@ -103,10 +169,10 @@ export default function PageFrame({ site, onGoHome }) {
       </div>
 
       <iframe
-        key={site.address}
+        ref={frameRef}
         title={`${site.title} (${site.address})`}
         className="min-h-0 w-full flex-1 bg-white"
-        sandbox="allow-top-navigation-by-user-activation"
+        sandbox={FRAME_SANDBOX}
         srcDoc={buildSandboxedDocument(site)}
       />
     </div>
