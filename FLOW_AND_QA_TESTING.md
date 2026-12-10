@@ -10,7 +10,12 @@
 ```powershell
 npm --prefix backend run seed
 ```
-Running this command multiple times upserts the exact same **5 people**, **10 sites**, and **29 visits** without creating duplicates.
+Running this command multiple times upserts the exact same **5 people**, **10 sites**, and **29 visits** without creating duplicates. Sites published and visits made since are kept.
+
+To put the database back to *exactly* the seeded web (e.g. right before recording the walkthrough):
+```powershell
+npm --prefix backend run seed:reset
+```
 
 ### Start Backend API (`http://localhost:5000`)
 ```powershell
@@ -29,7 +34,8 @@ npm --prefix frontend run dev
 # Backend unit + live Express/MongoDB API tests
 npm --prefix backend test
 
-# Frontend lint & production build verification
+# Frontend: frame-script CSP hash check, lint & production build verification
+npm --prefix frontend test
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
@@ -66,7 +72,9 @@ npm --prefix frontend run build
 - **Back (`cursor > 0`)**: Saves current `window.scrollY` on the current entry, decrements `cursor`, restores the exact entry (`site` snapshot or `search` results + `query` + `addressInput` + `scrollY`), and logs a `via: 'back'` visit if returning to a `site` or `nowhere` address.
 - **Forward (`cursor < stack.length - 1`)**: Saves current `scrollY`, increments `cursor`, restores the entry, and logs `via: 'forward'`.
 - **Loss of Forward**: Any new navigation while `cursor < stack.length - 1` slices `stack.slice(0, cursor + 1)` before pushing the new entry, discarding the forward branch.
-- **Persistence across iframe link clicks**: Because sanitized links inside the sandboxed `<iframe>` use `<a href="/?address=...&via=link" target="_top">`, clicking a link performs a real top-frame navigation without needing scripts inside the iframe. On reload, `page.js` restores `selectedUser` and `{ stack, cursor }` from `sessionStorage`, consumes `?address=...&via=...`, clears the URL query via `window.history.replaceState`, and pushes the linked page onto the user's stack.
+- **In-page link clicks (no reload)**: The one script allowed inside the frame (`frontend/src/lib/frame-script.js`) turns a click on a small-web link into `postMessage({ type: 'wyxan:navigate', address })`. `PageFrame` accepts it only from its own frame (`event.source === iframe.contentWindow`), re-validates the address like address-bar input, and calls `navigateToAddress(address, 'link')`, so the trail stays in the same `{ stack, cursor }` with no page reload.
+- **Restore on return inside a site page**: A site page scrolls inside its frame, which the app cannot read (opaque origin). The frame script reports `wyxan:scroll` positions; the app saves the last one onto the stack entry when leaving it, and on Back/Forward sends `wyxan:restore` once the frame says `wyxan:ready`. So a page gone back to is scrolled where it was left.
+- **Deep links / reload**: `/?address=<addr>&via=<via>` still works: on load `page.js` restores `selectedUser` and `{ stack, cursor }` from `sessionStorage`, consumes the query, clears it with `window.history.replaceState`, and pushes that page onto the user's stack.
 
 ### D. Containing Untrusted HTML (Security Model & Trade-offs)
 Two-layer defense:
@@ -75,10 +83,12 @@ Two-layer defense:
    - Strips `<script>`, `<style>`, `<iframe>`, `<img>`, `<svg>`, `<form>`, `<input>`, `<meta>`, inline `style`, `on*` event attributes, and `javascript:`/`data:` URLs (`allowedSchemes: []`, `allowProtocolRelative: false`).
    - Rewrites `<a href="...">`: valid small-web addresses become `<a href="/?address=<addr>&via=link" target="_top" rel="noopener noreferrer" data-address="<addr>">`; invalid/malicious hrefs (e.g. `javascript:alert(1)`) become `<span>`.
 2. **Client Isolation (`frontend/src/components/PageFrame.js`)**:
-   - Renders inside `<iframe sandbox="allow-top-navigation-by-user-activation" srcDoc={...}>`.
-   - `allow-scripts` is **omitted** (zero JS execution), `allow-same-origin` is **omitted** (opaque `null` origin, no access to parent DOM, `sessionStorage`, or API), `allow-forms` and `allow-popups` are **omitted**.
-   - Injects `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">` plus clean wrapper typography `<style>`.
-- **Trade-off / Cost**: Site authors can write rich semantic HTML prose and inter-site links, but cannot use custom CSS, `<style>` tags, inline `style="..."`, images, forms, or client-side JavaScript.
+   - Renders inside `<iframe sandbox="allow-scripts" srcDoc={...}>` — that is the **only** sandbox flag.
+   - `allow-same-origin` is **omitted** (opaque `null` origin: no access to the app's DOM, `sessionStorage`, cookies, or a same-origin API), and `allow-top-navigation*`, `allow-forms`, `allow-popups` are **omitted** (the page cannot navigate the app away, submit forms, or open windows).
+   - Injects `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-…'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">`. `script-src` names only the hash of our own frame script (`FRAME_SCRIPT_HASH`), so any author `<script>` or `on*=` handler is refused by the browser even if it got past the sanitizer, and nothing can be loaded from anywhere.
+   - The parent trusts frame messages only from that frame's `contentWindow` and re-validates every address it is asked to open.
+   - Verified in Chrome with the sanitizer deliberately bypassed (raw `<script>`, `onclick`, `onerror`, `javascript:` link, `target="_top"` link, form, forged `postMessage`): no script ran, the app was not navigated, origin was `null`.
+- **Trade-off / Cost**: Site authors can write rich semantic HTML prose and inter-site links, but cannot use custom CSS, `<style>` tags, inline `style="..."`, images, forms, or client-side JavaScript. Allowing one known script into the frame (by hash) is the price of in-place link following and scroll restore; the alternative (no scripts at all) means every link click reloads the whole app and Back cannot restore a page's scroll position.
 
 ---
 
