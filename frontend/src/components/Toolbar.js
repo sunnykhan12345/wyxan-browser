@@ -49,13 +49,13 @@ export default function Toolbar({
   }, [isUserMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E7E9ED] bg-white px-3 py-3 md:px-6">
+    <header className="shrink-0 z-30 border-b border-[#E7E9ED] bg-white px-3 py-3 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             aria-label="Open history"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[#475467] transition hover:bg-[#F2F4F7] md:hidden"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#475467] transition hover:bg-[#F2F4F7] md:hidden"
             onClick={onToggleHistory}
           >
             <Icon name="menu" />
@@ -66,7 +66,7 @@ export default function Toolbar({
             disabled={!canGoBack}
             className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
               canGoBack
-                ? 'text-[#191C1E] hover:bg-[#F2F4F7]'
+                ? 'cursor-pointer text-[#191C1E] hover:bg-[#F2F4F7]'
                 : 'cursor-not-allowed text-[#5C5F60] opacity-40'
             }`}
             onClick={onBack}
@@ -79,7 +79,7 @@ export default function Toolbar({
             disabled={!canGoForward}
             className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
               canGoForward
-                ? 'text-[#191C1E] hover:bg-[#F2F4F7]'
+                ? 'cursor-pointer text-[#191C1E] hover:bg-[#F2F4F7]'
                 : 'cursor-not-allowed text-[#5C5F60] opacity-40'
             }`}
             onClick={onForward}
@@ -90,7 +90,7 @@ export default function Toolbar({
             type="button"
             aria-label="Small Web Home"
             title="Home"
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
+            className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md transition ${
               isHomeActive
                 ? 'bg-[#EFF6FF] text-[#2563EB]'
                 : 'text-[#475467] hover:bg-[#F2F4F7]'
@@ -125,7 +125,7 @@ export default function Toolbar({
           </label>
           <button
             type="submit"
-            className="shrink-0 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#1D4ED8]"
+            className="shrink-0 cursor-pointer rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#1D4ED8]"
           >
             Go
           </button>
@@ -137,7 +137,7 @@ export default function Toolbar({
               type="button"
               aria-haspopup="listbox"
               aria-expanded={isUserMenuOpen}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#E7E9ED] bg-[#F7F8FA] px-3 py-2 text-sm transition hover:border-[#D0D5DD] hover:bg-[#F2F4F7]"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#E7E9ED] bg-[#F7F8FA] px-3 py-2 text-sm transition hover:border-[#D0D5DD] hover:bg-[#F2F4F7]"
               onClick={() => setIsUserMenuOpen((open) => !open)}
             >
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#EFF6FF] text-xs font-semibold text-[#1E40AF]">
@@ -157,7 +157,7 @@ export default function Toolbar({
             {isUserMenuOpen && (
               <div
                 aria-label="Select browsing identity"
-                className="absolute right-0 z-40 mt-2 max-h-64 w-56 overflow-y-auto rounded-xl border border-[#E7E9ED] bg-white py-1 shadow-lg"
+                className="custom-scrollbar absolute right-0 z-40 mt-2 max-h-64 w-56 overflow-y-auto rounded-xl border border-[#E7E9ED] bg-white py-1 shadow-lg"
                 role="listbox"
               >
                 {users.map((user) => (
@@ -166,7 +166,7 @@ export default function Toolbar({
                     type="button"
                     aria-selected={selectedUser?._id === user._id}
                     role="option"
-                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-[#191C1E] hover:bg-[#F2F4F7]"
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm text-[#191C1E] hover:bg-[#F2F4F7]"
                     onClick={() => {
                       onUserChange(user);
                       setIsUserMenuOpen(false);
@@ -191,7 +191,7 @@ export default function Toolbar({
 
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#1D4ED8]"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#1D4ED8]"
             onClick={onPublish}
           >
             <Icon name="plus" />

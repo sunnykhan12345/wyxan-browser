@@ -79,12 +79,12 @@ export default function PageFrame({ site, onGoHome }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#E7E9ED] bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E9ED] bg-[#F7F8FA] px-5 py-3">
+    <div className="mx-auto flex h-full min-h-[24rem] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#E7E9ED] bg-white shadow-sm">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E7E9ED] bg-[#F7F8FA] px-5 py-3">
         <button
           type="button"
           onClick={onGoHome}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475467] transition hover:text-[#2563EB]"
+          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#475467] transition hover:text-[#2563EB]"
         >
           <Icon name="home" className="h-3.5 w-3.5" />
           Back to Small Web Home
@@ -105,7 +105,7 @@ export default function PageFrame({ site, onGoHome }) {
       <iframe
         key={site.address}
         title={`${site.title} (${site.address})`}
-        className="h-[68vh] min-h-[28rem] w-full bg-white"
+        className="min-h-0 w-full flex-1 bg-white"
         sandbox="allow-top-navigation-by-user-activation"
         srcDoc={buildSandboxedDocument(site)}
       />

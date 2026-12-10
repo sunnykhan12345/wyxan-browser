@@ -87,7 +87,7 @@ export default function PublishModal({
           <button
             type="button"
             aria-label="Close publish dialog"
-            className="rounded-md p-1.5 text-[#5C5F60] transition hover:bg-[#F2F4F7]"
+            className="cursor-pointer rounded-md p-1.5 text-[#5C5F60] transition hover:bg-[#F2F4F7]"
             onClick={onClose}
           >
             <Icon name="x" />
@@ -139,7 +139,7 @@ export default function PublishModal({
                   onClose();
                   onVisitSite?.(target);
                 }}
-                className="rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D4ED8]"
+                className="cursor-pointer rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D4ED8]"
               >
                 Visit {publishedSite.address}
               </button>
@@ -149,7 +149,7 @@ export default function PublishModal({
                   setPublishedSite(null);
                   setError('');
                 }}
-                className="rounded-lg border border-[#E7E9ED] px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F2F4F7]"
+                className="cursor-pointer rounded-lg border border-[#E7E9ED] px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F2F4F7]"
               >
                 Publish another site
               </button>
@@ -212,7 +212,7 @@ export default function PublishModal({
             <footer className="flex justify-end gap-2 border-t border-[#E7E9ED] pt-4">
               <button
                 type="button"
-                className="rounded-lg border border-[#E7E9ED] px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F2F4F7]"
+                className="cursor-pointer rounded-lg border border-[#E7E9ED] px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F2F4F7]"
                 onClick={onClose}
               >
                 Cancel
@@ -220,7 +220,7 @@ export default function PublishModal({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60"
+                className="cursor-pointer rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? 'Publishing...' : 'Publish Site'}
               </button>

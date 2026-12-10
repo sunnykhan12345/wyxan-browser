@@ -18,7 +18,7 @@ export default function SearchResults({
         <button
           type="button"
           onClick={onGoHome}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475467] transition hover:text-[#2563EB]"
+          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#475467] transition hover:text-[#2563EB]"
         >
           <Icon name="home" className="h-3.5 w-3.5" />
           Back to Small Web Home
@@ -46,7 +46,7 @@ export default function SearchResults({
         />
         <button
           type="submit"
-          className="rounded-md bg-[#F2F4F7] px-3 py-2 text-xs font-semibold text-[#475467] transition hover:bg-[#E7E9ED]"
+          className="cursor-pointer rounded-md bg-[#F2F4F7] px-3 py-2 text-xs font-semibold text-[#475467] transition hover:bg-[#E7E9ED]"
         >
           Search
         </button>
@@ -77,7 +77,7 @@ export default function SearchResults({
               key={result.address}
               type="button"
               onClick={() => onSelectAddress(result.address, 'search')}
-              className="flex w-full flex-col gap-3 rounded-xl border border-[#E7E9ED] bg-white p-5 text-left shadow-sm transition hover:border-[#D0D5DD] hover:shadow-md"
+              className="flex w-full cursor-pointer flex-col gap-3 rounded-xl border border-[#E7E9ED] bg-white p-5 text-left shadow-sm transition hover:border-[#D0D5DD] hover:shadow-md"
             >
               <header>
                 <h2 className="font-semibold text-[#191C1E]">{result.title}</h2>

@@ -27,7 +27,7 @@ export default function NowhereView({
           <button
             type="button"
             onClick={onGoHome}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E7E9ED] bg-white px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F2F4F7]"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E7E9ED] bg-white px-4 py-2 text-sm font-medium text-[#475467] transition hover:bg-[#F2F4F7]"
           >
             <Icon name="home" className="h-4 w-4" />
             Back to Small Web Home
@@ -37,7 +37,7 @@ export default function NowhereView({
           <button
             type="button"
             onClick={() => onPublishAddress(address)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D4ED8]"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D4ED8]"
           >
             <Icon name="plus" className="h-4 w-4" />
             Publish {address}

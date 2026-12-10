@@ -145,6 +145,20 @@ export default function Home() {
   const navStateRef = useRef(navState);
   const selectedUserRef = useRef(selectedUser);
   const pendingUrlNavRef = useRef(null);
+  const mainRef = useRef(null);
+
+  const readScrollTop = useCallback(() => mainRef.current?.scrollTop ?? 0, []);
+
+  const restoreScrollTop = useCallback((scrollY) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    window.requestAnimationFrame(() => {
+      if (mainRef.current) {
+        mainRef.current.scrollTop = scrollY ?? 0;
+      }
+    });
+  }, []);
 
   useEffect(() => {
     navStateRef.current = navState;
@@ -181,28 +195,29 @@ export default function Home() {
     }
   }, []);
 
-  const commitNewEntry = useCallback((entry, userIdOverride) => {
-    const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
-    const prev = navStateRef.current;
-    const updatedStack = prev.stack.slice(0, prev.cursor + 1).map((item, idx) =>
-      idx === prev.cursor ? { ...item, scrollY: currentScrollY } : item,
-    );
-    const nextStack = [...updatedStack, entry];
-    const nextState = { stack: nextStack, cursor: nextStack.length - 1 };
+  const commitNewEntry = useCallback(
+    (entry, userIdOverride) => {
+      const currentScrollY = readScrollTop();
+      const prev = navStateRef.current;
+      const updatedStack = prev.stack.slice(0, prev.cursor + 1).map((item, idx) =>
+        idx === prev.cursor ? { ...item, scrollY: currentScrollY } : item,
+      );
+      const nextStack = [...updatedStack, entry];
+      const nextState = { stack: nextStack, cursor: nextStack.length - 1 };
 
-    navStateRef.current = nextState;
-    setNavState(nextState);
-    setAddressInput(entry.addressInput ?? '');
+      navStateRef.current = nextState;
+      setNavState(nextState);
+      setAddressInput(entry.addressInput ?? '');
 
-    const targetUserId = userIdOverride ?? selectedUserRef.current?._id;
-    if (targetUserId) {
-      writeStoredNavState(targetUserId, nextState);
-    }
+      const targetUserId = userIdOverride ?? selectedUserRef.current?._id;
+      if (targetUserId) {
+        writeStoredNavState(targetUserId, nextState);
+      }
 
-    if (typeof window !== 'undefined') {
-      window.requestAnimationFrame(() => window.scrollTo(0, 0));
-    }
-  }, []);
+      restoreScrollTop(0);
+    },
+    [readScrollTop, restoreScrollTop],
+  );
 
   const navigateToAddress = useCallback(
     async (rawAddress, via = 'typed', userOverride = null) => {
@@ -338,7 +353,9 @@ export default function Home() {
     const current = navStateRef.current.stack[navStateRef.current.cursor];
     if (current?.kind === 'home') {
       setAddressInput('');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (mainRef.current) {
+        mainRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
     commitNewEntry(createHomeEntry());
@@ -372,7 +389,7 @@ export default function Home() {
       setLoadingLabel('');
       setNavError('');
 
-      const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+      const currentScrollY = readScrollTop();
       const updatedStack = prev.stack.map((item, idx) =>
         idx === prev.cursor ? { ...item, scrollY: currentScrollY } : item,
       );
@@ -400,13 +417,9 @@ export default function Home() {
         }
       }
 
-      if (typeof window !== 'undefined') {
-        window.requestAnimationFrame(() =>
-          window.scrollTo(0, target.scrollY ?? 0),
-        );
-      }
+      restoreScrollTop(target.scrollY ?? 0);
     },
-    [refreshHistory],
+    [readScrollTop, refreshHistory, restoreScrollTop],
   );
 
   const handleUserChange = useCallback(
@@ -421,7 +434,7 @@ export default function Home() {
 
       const prevUser = selectedUserRef.current;
       if (prevUser?._id) {
-        const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+        const currentScrollY = readScrollTop();
         const prevNav = navStateRef.current;
         const savedStack = prevNav.stack.map((item, idx) =>
           idx === prevNav.cursor ? { ...item, scrollY: currentScrollY } : item,
@@ -445,14 +458,9 @@ export default function Home() {
       setNavState(restoredNav);
       setAddressInput(restoredEntry?.addressInput ?? '');
       refreshHistory(user._id);
-
-      if (typeof window !== 'undefined') {
-        window.requestAnimationFrame(() =>
-          window.scrollTo(0, restoredEntry?.scrollY ?? 0),
-        );
-      }
+      restoreScrollTop(restoredEntry?.scrollY ?? 0);
     },
-    [refreshHistory],
+    [readScrollTop, refreshHistory, restoreScrollTop],
   );
 
   useEffect(() => {
@@ -527,7 +535,7 @@ export default function Home() {
       : '';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-[#191C1E]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#F7F8FA] text-[#191C1E]">
       <Toolbar
         users={users}
         selectedUser={selectedUser}
@@ -567,12 +575,12 @@ export default function Home() {
         </p>
       )}
 
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {isHistoryOpen && (
           <button
             type="button"
             aria-label="Close history panel"
-            className="fixed inset-0 z-30 bg-black/20 md:hidden"
+            className="fixed inset-0 z-30 cursor-pointer bg-black/20 md:hidden"
             onClick={() => setIsHistoryOpen(false)}
           />
         )}
@@ -589,7 +597,14 @@ export default function Home() {
           onClose={() => setIsHistoryOpen(false)}
         />
 
-        <main className="min-w-0 flex-1 p-4 md:p-6">
+        <main
+          ref={mainRef}
+          className={`custom-scrollbar min-w-0 flex-1 overscroll-contain p-4 md:p-6 ${
+            activeEntry.kind === 'site' && !loadingLabel
+              ? 'flex flex-col overflow-hidden'
+              : 'overflow-y-auto'
+          }`}
+        >
           {loadingLabel ? (
             <div
               role="status"
@@ -679,7 +694,7 @@ export default function Home() {
                   />
                   <button
                     type="submit"
-                    className="rounded-md bg-[#F2F4F7] px-3 py-2 text-xs font-semibold text-[#475467] transition hover:bg-[#E7E9ED]"
+                    className="cursor-pointer rounded-md bg-[#F2F4F7] px-3 py-2 text-xs font-semibold text-[#475467] transition hover:bg-[#E7E9ED]"
                   >
                     Search
                   </button>
@@ -702,7 +717,7 @@ export default function Home() {
                       key={site.address}
                       type="button"
                       onClick={() => navigateToAddress(site.address, 'link')}
-                      className="flex flex-col justify-between gap-5 rounded-xl border border-[#E7E9ED] bg-white p-5 text-left shadow-sm transition hover:border-[#D0D5DD] hover:shadow-md"
+                      className="flex cursor-pointer flex-col justify-between gap-5 rounded-xl border border-[#E7E9ED] bg-white p-5 text-left shadow-sm transition hover:border-[#D0D5DD] hover:shadow-md"
                     >
                       <div className="flex flex-col gap-4">
                         <div className="flex items-start gap-3">

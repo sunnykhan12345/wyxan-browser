@@ -53,7 +53,7 @@ export default function FullHistoryView({
         <button
           type="button"
           onClick={onGoHome}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475467] transition hover:text-[#2563EB]"
+          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#475467] transition hover:text-[#2563EB]"
         >
           <Icon name="home" className="h-3.5 w-3.5" />
           Back to Small Web Home
@@ -94,7 +94,7 @@ export default function FullHistoryView({
                       key={visit._id ?? `${visit.address}-${visit.at}-${index}`}
                       type="button"
                       onClick={() => onSelectAddress(visit.address, 'history')}
-                      className="group flex w-full items-center justify-between gap-4 bg-white px-4 py-3 text-left transition hover:bg-[#F7F8FA]"
+                      className="group flex w-full cursor-pointer items-center justify-between gap-4 bg-white px-4 py-3 text-left transition hover:bg-[#F7F8FA]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span
